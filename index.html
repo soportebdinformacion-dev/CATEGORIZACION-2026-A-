@@ -65,6 +65,20 @@ dialog::backdrop{background:#0006}
 .ob{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eee;font-size:.85rem}
 .empty{text-align:center;color:var(--g);padding:24px}
 @media(max-width:520px){.fg{grid-template-columns:1fr}}
+
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:12px}
+.kpi{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;color:#fff;box-shadow:0 2px 8px #0002;background:linear-gradient(135deg,#78BE20,#5a9a12)}
+.kpi.k1{background:linear-gradient(135deg,#9a928a,#6f675f)}.kpi.k2{background:linear-gradient(135deg,#DA291C,#b01d12)}.kpi.k3{background:linear-gradient(135deg,#8fcf3a,#78BE20)}
+.kpi svg.i{width:34px;height:34px;opacity:.9}.kpi small{display:block;font-size:.75rem;font-weight:700;text-transform:uppercase;opacity:.9}.kpi b{font-size:1.9rem;line-height:1.1;display:block}.kpi em{font-style:normal;font-size:.72rem;opacity:.85}
+.ficha{padding:14px;border-left:0;border-top:5px solid var(--g);transition:transform .15s,box-shadow .15s}
+.ficha:hover{transform:translateY(-2px);box-shadow:0 6px 16px #0003}.ficha.ta{border-top-color:var(--v)}.ficha.tc{border-top-color:var(--r)}
+.fh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.fh h4{display:block;margin:0 0 2px;font-size:1rem;line-height:1.25}.fh small{color:var(--g);font-weight:600}
+.tag.ta{background:var(--vl);color:#3d6b0c}.tag.tb{background:#ece9e3;color:#5f574f}.tag.tc{background:var(--rl);color:var(--r)}.fh .tag{font-size:.85rem;padding:4px 12px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chips span{background:#f1efe9;border-radius:8px;padding:3px 10px;font-size:.78rem;font-weight:600;color:#5f574f}
+.cp label{display:flex;justify-content:space-between;font-size:.72rem;margin:0 0 4px}.cp b{color:var(--tx);font-size:.9rem}
+.pb{height:8px;border-radius:6px;background:#ece9e3;overflow:hidden}.pb i{display:block;height:100%;background:linear-gradient(90deg,var(--r),#e8a33a,var(--v))}.pb.t{display:inline-block;width:70px;vertical-align:middle;background:none}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.mini div{background:var(--bg);border-radius:10px;padding:6px 10px}.mini small{display:block;font-size:.62rem;color:var(--g);font-weight:700}.mini b{font-size:.92rem}
+tbody tr:hover td{background:var(--vl)!important}td .tag{font-size:.75rem}
 </style>
 </head>
 <body>
@@ -92,13 +106,11 @@ dialog::backdrop{background:#0006}
 <main>
   <div class="bar">
     <span id="net" class="pill"><svg class="i"><use href="#wifi"/></svg><span>En línea</span></span>
-    <button id="bPend" class="sec"><svg class="i"><use href="#clock"/></svg><span id="nPend">0 pendientes</span></button>
-    <button id="bSync"><svg class="i"><use href="#sync"/></svg>Sincronizar</button>
-    <button id="bNew" class="red"><svg class="i"><use href="#plus"/></svg>Nuevo registro</button>
-    <button id="bCfg" class="sec"><svg class="i"><use href="#gear"/></svg>Conexión</button>
+    <button id="bSync"><svg class="i"><use href="#sync"/></svg>Actualizar</button>
     <span id="last" style="font-size:.78rem;color:var(--g)"></span>
   </div>
 
+  <section class="kpis" id="kpis"></section>
   <section class="grid3" id="totals"></section>
 
   <section class="filters">
@@ -121,23 +133,13 @@ dialog::backdrop{background:#0006}
   </div>
 </main>
 
-<dialog id="dForm"><form method="dialog" id="fForm" novalidate>
-  <h3 id="fTitle" style="margin:0 0 10px"></h3><div class="fg" id="fFields"></div>
-  <div class="row"><button type="button" class="sec" id="fCancel">Cancelar</button><button type="submit">Guardar</button></div>
-</form></dialog>
 
-<dialog id="dCfg"><h3 style="margin:0 0 10px">Conexión con Google Sheets</h3>
-  <label for="cUrl">URL de la Web App (Apps Script)</label><input id="cUrl" placeholder="https://script.google.com/macros/s/AKfycbyJue7rt9Vxhz8tXUPiwusDH5cPllIwCUWlTHYWVIeyyQkjLMxuc-egCf-A3wCDmxarLw/exec">
-  <label for="cTok" style="margin-top:8px">Token de acceso</label><input id="cTok" type="password" autocomplete="off">
-  <div class="row"><button class="sec" id="cCancel">Cerrar</button><button id="cSave">Guardar y actualizar</button></div></dialog>
 
-<dialog id="dPend"><h3 style="margin:0 0 10px">Registros locales</h3><div id="obList"></div>
-  <div class="row"><button class="sec sm" id="oClean">Limpiar sincronizados</button><button class="sm" id="oRetry">Reintentar errores</button><button class="sec sm" id="oClose">Cerrar</button></div></dialog>
 <div id="toast"></div>
 
 <script>
 /* ============ CONFIG ============ */
-const CONFIG = { API_URL: '', TOKEN: '', SYNC_MS: 60000, TIMEOUT_MS: 25000, CARDS_STEP: 24 };
+const CONFIG = { API_URL: 'PEGA_AQUI_LA_URL_DE_APPS_SCRIPT_/exec', TOKEN: 'PEGA_AQUI_EL_TOKEN', SYNC_MS: 60000, TIMEOUT_MS: 25000, CARDS_STEP: 24 };
 const FIELDS = ['DNI','NOMBRE TRABAJADOR','MODALIDAD','HISTORICO','CUMP. %','TOTAL DIAS','CATEG. 2026','RANGO %','ORDEN_HISTORICO','ASISTENCIA ACTUAL'];
 const CATS = ['MODALIDAD','HISTORICO','CATEG. 2026'];
 const $ = s => document.querySelector(s);
@@ -172,10 +174,10 @@ const DB = (() => {
 
 /* ============ API (Google Apps Script) ============ */
 const Api = {
-  cfg(){ return { url: localStorage.getItem('apiUrl') || CONFIG.API_URL, token: localStorage.getItem('apiToken') || CONFIG.TOKEN }; },
+  cfg(){ return { url: CONFIG.API_URL, token: CONFIG.TOKEN }; },
   async call(opts){
     const {url, token} = this.cfg();
-    if (!url) throw new Error('Configura la URL de conexión (botón Conexión).');
+    if (!url) throw new Error('Falta API_URL en CONFIG (inicio del script).');
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), CONFIG.TIMEOUT_MS);
     try {
       const r = opts.body === undefined
@@ -186,7 +188,6 @@ const Api = {
     finally { clearTimeout(to); }
   },
   list(){ return this.call({action:'list'}); },
-  upsert(records){ return this.call({action:'upsert', body:{records}}); }
 };
 
 /* ============ STATE ============ */
@@ -198,14 +199,7 @@ const cmp = (a, b) => { const x = num(a), y = num(b);
   if (x !== null && y !== null) return x - y;
   return String(a ?? '').localeCompare(String(b ?? ''), 'es', {numeric:true, sensitivity:'base'}); };
 
-async function rebuild(){
-  S.base = await DB.all('maestro'); S.outbox = await DB.all('outbox');
-  const m = new Map(S.base.map(r => [r.DNI, {...r}]));
-  S.outbox.filter(o => o.status !== 'Sincronizado').sort((a,b) => a.id - b.id).forEach(o => m.set(o.dni, {...(m.get(o.dni)||{}), ...o.data, _e:o.status}));
-  S.rows = [...m.values()];
-  $('#nPend').textContent = `${S.outbox.filter(o => o.status === 'Pendiente').length} pendientes` + (S.outbox.some(o => o.status === 'Error') ? ' · con error' : '');
-  fillSelects(); render();
-}
+async function rebuild(){ S.rows = await DB.all('maestro'); fillSelects(); render(); }
 
 /* ============ FILTROS ============ */
 function fillSelects(){
@@ -221,31 +215,46 @@ const filtered = () => { const q = S.f.q.trim().toLowerCase();
   return r; };
 
 /* ============ RENDER ============ */
+const catCls = v => /^\s*A/i.test(v) ? 'ta' : /^\s*B/i.test(v) ? 'tb' : 'tc';
+const bar = v => `<div class="pb"><i style="width:${Math.max(0, Math.min(100, num(v) ?? 0))}%"></i></div>`;
+function renderKpis(rows){
+  const avg = k => { const a = rows.map(r => num(r[k])).filter(x => x !== null); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
+  const c = avg('CUMP. %'), d = avg('TOTAL DIAS');
+  $('#kpis').innerHTML = [['users','Trabajadores',S.rows.length,'Total en maestro'],['search','Mostrando',rows.length,'Según filtros'],['award','Cumplimiento prom.',c === null ? '—' : c.toFixed(1) + '%','De los mostrados'],['clock','Días prom.',d === null ? '—' : d.toFixed(1),'De los mostrados']]
+    .map(([i, t, v, sub], n) => `<div class="kpi k${n}">${ico(i)}<div><small>${t}</small><b>${v}</b><em>${sub}</em></div></div>`).join('');
+}
 function renderTotals(){
   $('#totals').innerHTML = CATS.map((k, i) => {
-    const c = {}; S.rows.forEach(r => { const v = r[k] || '(vacío)'; c[v] = (c[v]||0) + 1; });
-    const e = Object.entries(c).sort((a,b) => b[1]-a[1]), mx = e[0] ? e[0][1] : 1;
-    return `<div class="card"><h3>${ico(['leaf','clock','award'][i])}${k}</h3><div class="big">${S.rows.length}<small style="font-size:.8rem;color:var(--g)"> trabajadores</small></div>` +
-      e.slice(0, 8).map(([v, n]) => `<div class="st ${S.f[k] === v ? 'on' : ''}" data-k="${esc(k)}" data-v="${esc(v)}"><span title="${esc(v)}">${esc(v)}</span><span class="b"><i style="width:${n/mx*100}%;background:${['var(--v)','var(--g)','var(--r)'][i]}"></i></span><span>${n}</span></div>`).join('') + `</div>`;
+    const c = {}; S.rows.forEach(r => { const v = r[k] || '(vacío)'; c[v] = (c[v] || 0) + 1; });
+    const e = Object.entries(c).sort((a, b) => b[1] - a[1]), mx = e[0] ? e[0][1] : 1;
+    return `<div class="card"><h3>${ico(['leaf','clock','award'][i])}${k}</h3>` +
+      e.slice(0, 8).map(([v, n]) => `<div class="st ${S.f[k] === v ? 'on' : ''}" data-k="${esc(k)}" data-v="${esc(v)}"><span title="${esc(v)}">${esc(v)}</span><span class="b"><i style="width:${n / mx * 100}%;background:${['var(--v)','var(--g)','var(--r)'][i]}"></i></span><span>${n}</span></div>`).join('') + `</div>`;
   }).join('');
 }
-const tagE = e => e ? `<span class="tag ${e === 'Error' ? 'e' : 'p'}">${e}</span>` : '';
 function render(){
-  renderTotals();
   const rows = filtered();
+  renderKpis(rows); renderTotals();
   $('#cnt').textContent = `${rows.length} de ${S.rows.length}`;
-  $('#fichas').innerHTML = rows.length ? rows.slice(0, S.cards).map(r => `<article class="ficha ${r._e === 'Error' ? 'e' : ''}"><h4><span>${esc(r['NOMBRE TRABAJADOR'])}</span>${tagE(r._e)}</h4><dl>` +
-    FIELDS.map(k => `<dt>${k}</dt><dd>${esc(r[k])}</dd>`).join('') + `</dl><div style="margin-top:8px;text-align:right"><button class="sec sm" data-edit="${esc(r.DNI)}">${ico('edit')}Editar</button></div></article>`).join('') : `<div class="empty">Sin resultados</div>`;
+  $('#fichas').innerHTML = rows.length ? rows.slice(0, S.cards).map(r => `<article class="ficha ${catCls(r['CATEG. 2026'])}">
+    <div class="fh"><div><h4>${esc(r['NOMBRE TRABAJADOR'])}</h4><small>DNI ${esc(r.DNI)}</small></div><span class="tag ${catCls(r['CATEG. 2026'])}" title="CATEG. 2026">${esc(r['CATEG. 2026'] || '—')}</span></div>
+    <div class="chips"><span title="MODALIDAD">${esc(r.MODALIDAD || '—')}</span><span title="HISTORICO">${esc(r.HISTORICO || '—')}</span></div>
+    <div class="cp"><label>CUMP. % <b>${esc(r['CUMP. %'] || '—')}</b></label>${bar(r['CUMP. %'])}</div>
+    <div class="mini">${['TOTAL DIAS','RANGO %','ORDEN_HISTORICO','ASISTENCIA ACTUAL'].map(k => `<div><small>${k}</small><b>${esc(r[k] || '—')}</b></div>`).join('')}</div>
+  </article>`).join('') : `<div class="empty">Sin resultados</div>`;
   $('#bMore').style.display = rows.length > S.cards ? '' : 'none';
   renderTable(rows);
 }
+function cell(r, k){ const v = r[k];
+  if (k === 'CATEG. 2026') return `<span class="tag ${catCls(v)}">${esc(v)}</span>`;
+  if (k === 'CUMP. %') return `<span style="display:inline-block;min-width:48px">${esc(v)}</span><span class="pb t">${bar(v)}</span>`;
+  if (k === 'NOMBRE TRABAJADOR') return `<b>${esc(v)}</b>`;
+  return esc(v); }
 function renderTable(rows){
   const size = +$('#pSize').value, pages = Math.max(1, Math.ceil(rows.length / size)); S.page = Math.min(S.page, pages - 1);
-  const cols = ['', ...FIELDS], w = k => S.widths[k] || (k === 'NOMBRE TRABAJADOR' ? 260 : k === '' ? 60 : 130);
-  $('#tbl').innerHTML = `<colgroup>${cols.map(k => `<col data-k="${esc(k)}" style="width:${w(k)}px">`).join('')}</colgroup><thead><tr>` +
-    cols.map(k => `<th data-s="${esc(k)}">${k ? esc(k) + (S.sort.k === k ? (S.sort.dir > 0 ? ' ▲' : ' ▼') : '') : ''}<div class="rz" data-r="${esc(k)}"></div></th>`).join('') + `</tr></thead><tbody>` +
-    rows.slice(S.page * size, (S.page + 1) * size).map(r => `<tr><td><button class="sec sm" data-edit="${esc(r.DNI)}" aria-label="Editar">${ico('edit')}</button></td>` +
-      FIELDS.map(k => `<td title="${esc(r[k])}">${esc(r[k])}${k === 'DNI' ? ' ' + tagE(r._e) : ''}</td>`).join('') + `</tr>`).join('') + `</tbody>`;
+  const w = k => S.widths[k] || (k === 'NOMBRE TRABAJADOR' ? 260 : k === 'CUMP. %' ? 170 : 130);
+  $('#tbl').innerHTML = `<colgroup>${FIELDS.map(k => `<col data-k="${esc(k)}" style="width:${w(k)}px">`).join('')}</colgroup><thead><tr>` +
+    FIELDS.map(k => `<th data-s="${esc(k)}">${esc(k)}${S.sort.k === k ? (S.sort.dir > 0 ? ' ▲' : ' ▼') : ''}<div class="rz" data-r="${esc(k)}"></div></th>`).join('') + `</tr></thead><tbody>` +
+    rows.slice(S.page * size, (S.page + 1) * size).map(r => `<tr>${FIELDS.map(k => `<td title="${esc(r[k])}">${cell(r, k)}</td>`).join('')}</tr>`).join('') + `</tbody>`;
   $('#pInfo').textContent = `Página ${S.page + 1} de ${pages}`;
 }
 
@@ -258,7 +267,6 @@ $('#bMore').onclick = () => { S.cards += CONFIG.CARDS_STEP; render(); };
 $('#pPrev').onclick = () => { S.page = Math.max(0, S.page - 1); render(); };
 $('#pNext').onclick = () => { S.page++; render(); };
 $('#pSize').onchange = () => { S.page = 0; render(); };
-document.addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) openForm(b.dataset.edit); });
 $('#tbl').addEventListener('click', e => { if (e.target.closest('.rz')) return; const th = e.target.closest('th'); if (!th || !th.dataset.s) return;
   const k = th.dataset.s; S.sort = S.sort.k === k ? {k, dir: -S.sort.dir} : {k, dir: 1}; render(); });
 $('#tbl').addEventListener('pointerdown', e => { const h = e.target.closest('.rz'); if (!h) return; e.preventDefault(); e.stopPropagation();
@@ -267,79 +275,24 @@ $('#tbl').addEventListener('pointerdown', e => { const h = e.target.closest('.rz
   const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); S.widths[h.dataset.r] = col.offsetWidth; localStorage.setItem('colw', JSON.stringify(S.widths)); };
   h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); });
 
-/* ============ FORMULARIO + VALIDACIONES ============ */
-const RULES = {
-  'DNI': v => /^\d{8}$/.test(v) ? '' : 'El DNI debe tener 8 dígitos',
-  'NOMBRE TRABAJADOR': v => v.trim().length >= 3 ? '' : 'Ingresa el nombre completo',
-  'MODALIDAD': v => v.trim() ? '' : 'Campo obligatorio',
-  'HISTORICO': v => v.trim() ? '' : 'Campo obligatorio',
-  'CATEG. 2026': v => v.trim() ? '' : 'Campo obligatorio',
-  'CUMP. %': v => { const n = num(v); return n !== null && n >= 0 && n <= 100 ? '' : 'Valor entre 0 y 100'; },
-  'TOTAL DIAS': v => /^\d{1,3}$/.test(v) ? '' : 'Número entero (0–999)',
-  'ORDEN_HISTORICO': v => /^\d{1,6}$/.test(v) ? '' : 'Número entero',
-  'RANGO %': () => '', 'ASISTENCIA ACTUAL': () => ''
-};
-function openForm(dni){
-  const r = dni ? S.rows.find(x => x.DNI === dni) : {}, edit = !!dni;
-  $('#fTitle').textContent = edit ? 'Editar registro' : 'Nuevo registro';
-  $('#fFields').innerHTML = FIELDS.map((k, i) => { const v = String(r[k] ?? '').replace(k === 'CUMP. %' ? '%' : '\u0000', '');
-    const dl = CATS.includes(k) ? `list="dl${i}"` : '', im = ['DNI','TOTAL DIAS','ORDEN_HISTORICO'].includes(k) ? 'inputmode="numeric"' : k === 'CUMP. %' ? 'inputmode="decimal"' : '';
-    return `<div class="${k === 'NOMBRE TRABAJADOR' ? 'w' : ''}"><label>${k}${['RANGO %','ASISTENCIA ACTUAL'].includes(k) ? '' : ' *'}</label><input name="${esc(k)}" value="${esc(v)}" ${dl} ${im} ${edit && k === 'DNI' ? 'readonly' : ''}><div class="err"></div>` +
-      (dl ? `<datalist id="dl${i}">${[...new Set(S.rows.map(x => x[k]).filter(Boolean))].map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : '') + `</div>`; }).join('');
-  $('#dForm').showModal();
-}
-$('#fCancel').onclick = () => $('#dForm').close();
-$('#fForm').onsubmit = async e => { e.preventDefault(); let ok = true; const data = {};
-  $('#fFields').querySelectorAll('input').forEach(i => { const k = i.name, m = RULES[k](i.value.trim()); i.nextElementSibling.textContent = m; if (m) ok = false; data[k] = i.value.trim(); });
-  if (!ok) return toast('Revisa los campos marcados');
-  if (data['CUMP. %'] !== '') data['CUMP. %'] = num(data['CUMP. %']) + '%';
-  await DB.put('outbox', {dni: data.DNI, data, status: 'Pendiente', ts: Date.now(), error: ''});
-  $('#dForm').close(); await rebuild(); toast(navigator.onLine ? 'Guardado. Sincronizando…' : 'Guardado sin internet (Pendiente)'); sync(); };
-
 /* ============ SINCRONIZACIÓN ============ */
 function setNet(){ const on = navigator.onLine; $('#net').className = 'pill' + (on ? '' : ' off'); $('#net').innerHTML = `${ico(on ? 'wifi' : 'off')}<span>${on ? 'En línea' : 'Sin internet'}</span>`; }
 async function refresh(silent){
   try { const j = await Api.list(); await DB.replace('maestro', j.rows); await DB.put('meta', {k:'last', v: Date.now()}); await rebuild(); showLast(); if (!silent) toast('Datos actualizados'); }
   catch (e) { if (!silent) toast('No se pudo actualizar: ' + e.message); }
 }
-async function sync(){
-  if (S.syncing || !navigator.onLine || !Api.cfg().url) return; S.syncing = true;
-  try {
-    const items = (await DB.all('outbox')).filter(o => o.status === 'Pendiente');
-    if (items.length) {
-      const j = await Api.upsert(items.map(o => ({id: o.id, data: o.data})));
-      for (const r of j.results) { const o = items.find(x => x.id === r.id); if (!o) continue; o.status = r.ok ? 'Sincronizado' : 'Error'; o.error = r.error || ''; await DB.put('outbox', o); }
-      const done = (await DB.all('outbox')).filter(o => o.status === 'Sincronizado'); for (const o of done.slice(0, Math.max(0, done.length - 30))) await DB.del('outbox', o.id);
-    }
-    await refresh(true);
-  } catch (e) { toast('Sync pendiente: ' + e.message); }
-  finally { S.syncing = false; await rebuild(); }
-}
+async function sync(){ if (S.syncing || !navigator.onLine) return; S.syncing = true; try { await refresh(true); } finally { S.syncing = false; } }
 async function showLast(){ const m = await DB.get('meta', 'last'); $('#last').textContent = m ? 'Actualizado: ' + new Date(m.v).toLocaleString('es-PE') : 'Sin datos locales aún'; }
-$('#bSync').onclick = async () => { if (!navigator.onLine) return toast('Sin internet: los cambios quedan guardados'); await sync(); toast('Sincronización terminada'); };
+$('#bSync').onclick = async () => { if (!navigator.onLine) return toast('Sin internet: se muestran los últimos datos guardados'); await sync(); toast('Datos actualizados'); };
 addEventListener('online', () => { setNet(); sync(); }); addEventListener('offline', setNet);
 setInterval(() => navigator.onLine && sync(), CONFIG.SYNC_MS);
 
-/* ============ CONEXIÓN Y COLA ============ */
-$('#bCfg').onclick = () => { const c = Api.cfg(); $('#cUrl').value = c.url; $('#cTok').value = c.token; $('#dCfg').showModal(); };
-$('#cCancel').onclick = () => $('#dCfg').close();
-$('#cSave').onclick = () => { const u = $('#cUrl').value.trim(); if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) return toast('URL inválida (debe terminar en /exec)');
-  localStorage.setItem('apiUrl', u); localStorage.setItem('apiToken', $('#cTok').value.trim()); $('#dCfg').close(); sync().then(() => refresh()); };
-async function showOutbox(){
-  const l = (await DB.all('outbox')).sort((a, b) => b.id - a.id);
-  $('#obList').innerHTML = l.length ? l.map(o => `<div class="ob"><span><b>${esc(o.dni)}</b> ${esc(o.data['NOMBRE TRABAJADOR'] || '')}<br><small style="color:var(--g)">${new Date(o.ts).toLocaleString('es-PE')} ${esc(o.error || '')}</small></span><span class="tag ${o.status === 'Error' ? 'e' : o.status === 'Pendiente' ? 'p' : 's'}">${o.status}</span></div>`).join('') : '<div class="empty">No hay registros locales</div>';
-  $('#dPend').showModal();
-}
-$('#bPend').onclick = showOutbox; $('#oClose').onclick = () => $('#dPend').close();
-$('#oRetry').onclick = async () => { for (const o of await DB.all('outbox')) if (o.status === 'Error') { o.status = 'Pendiente'; await DB.put('outbox', o); } await rebuild(); showOutbox(); sync(); };
-$('#oClean').onclick = async () => { for (const o of await DB.all('outbox')) if (o.status === 'Sincronizado') await DB.del('outbox', o.id); await rebuild(); showOutbox(); };
-$('#bNew').onclick = () => openForm();
 
 /* ============ INICIO ============ */
 (async () => {
   setNet(); await rebuild(); showLast();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => {});
-  if (!Api.cfg().url) { toast('Configura la conexión con Google Sheets'); }
+  if (!Api.cfg().url) { toast('Falta pegar API_URL y TOKEN en CONFIG'); }
   else if (navigator.onLine) { await sync(); if (!S.base.length) refresh(true); }
 })();
 </script>
